@@ -1,5 +1,18 @@
-js-sdk-for-UPYUN 是为UPYUN（又拍云）开发的JavaScript SDK，开发人员可以在浏览器中直接使用UPYUN（又拍云）的AP
-化WebApp存储方面的工作量。
+js-sdk-for-UPYUN 是为UPYUN（又拍云）开发的JavaScript SDK，开发人员可以在浏览器中直接使用UPYUN（又拍云）的API, 简化WebApp在存储方面的工作量。
+
+### 安装说明
+
+1. 安装web服务器，并支持php。
+
+2. 把本项目中的文件放到web服务器的upyun/目录下。
+
+### 测试说明
+
+1. 编辑test.html，修改bucker, username和password。
+
+2. 浏览器打开http://你的服务器/upyun/test.html。
+
+### 接口说明
 
 #### 0.获取upyun对象（工厂方法）。
 
@@ -12,10 +25,7 @@ function getUpYunClient()；
 ```
 
 **参数说明**：
-  * bucket bucket名称
-  * username 用户名
-  * password 密码
-  * onDone 完成时的回调函数，函数原型：onDone = function(result, message)。result为true表示成功，false表示失败。
+无
 
 **示例代码**：
 
@@ -23,14 +33,14 @@ function getUpYunClient()；
 var upyun = getUpYunClient();
 ```
 
-#### 1.登录-login
+#### 1.登录
 
 ***
 
 **函数原型**：
 
 ```
-function getUpYunClient()；
+UpYun.prototype.login = function(bucket, username, password, onDone)
 ```
 
 **参数说明**：
@@ -73,7 +83,7 @@ upyun.writeFile("/test.txt", file, function(result, message) {
 
 #### 3.上传数据
 
-(对于创建内容的WebApp非常有用，可以方便的把生成的数据存到UPYUN（又拍云）上)
+对于创建内容的WebApp非常有用，可以方便的把生成的数据存到UPYUN（又拍云）上。
 
 ***
 
@@ -86,14 +96,14 @@ UpYun.prototype.writeData = function(path, data, onDone, options)
 
 **参数说明**：
   * path 全路径文件名
-  * file 文件句柄（通过<input type=file>让用户选择获得）。
+  * data 文件内容。
   * onDone 完成时的回调函数，函数原型：onDone = function(result, message)。result为true表示成功，false表示失败。
   * options 选项(数组)，具体请参考[接口文档](http://wiki.upyun.com/index.php?title=HTTP_REST_API%E6%8E%A5%E5%8F%A3)。
 
 **示例代码**：
 
 ```
-upyun.writeData("/test.txt", data, function(result, message) {
+upyun.writeData("/test.txt", "hello world", function(result, message) {
   //TODO:
 })；
 ```
@@ -120,7 +130,7 @@ upyun.read("/test.txt", function(path, content) {
 })；
 ```
 
-#### 5.获取文件信息-getFileInfo
+#### 5.获取文件信息
 
 ***
 
