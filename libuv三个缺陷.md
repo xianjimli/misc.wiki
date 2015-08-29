@@ -42,6 +42,6 @@ void on_open(uv_fs_t *req) {
 uv_fs_open(uv_default_loop(), &open_req, argv[1], O_RDONLY, 0, on_open);
 
 ```
-但是uv_fs_t里并没有提供保存用户数据的地方！我开始以为data成员是保存用户数据的地方，先通过data把buffer传过去，但是data总是被清空了，看里面的代码才知道data是fs内部的使用的。所以上面官方的例子都是通过全局变量传去的！
+但是uv_fs_t里并没有提供保存用户数据的地方！我开始以为data成员是保存用户数据的地方，通过data把buffer传过去，但是data总是被清空了，看里面的代码才知道data是fs内部的使用的。所以上面官方的例子都是通过全局变量传去的！
 
-
+2.其它线程不能增加uv_idle到主循环。
