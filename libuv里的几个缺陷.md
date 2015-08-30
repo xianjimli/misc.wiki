@@ -1,6 +1,7 @@
 libuv是node.js使用的基础库，主要包括主循环，文件和网络接口。虽然libuv是为node.js而生的，但它本身是一个独立的库，加上使用简单方便，所以在node.js之外也有不少人使用。最近整合libuv到V8里时发现几个问题:
 
-1.libuv文件操作相关函数可以提供一个回调函数，如回调函数不为空，当前操作自动变成一个异步调用，在完成时自动调用改回调函数。一般来说，都需要一个变量来作为回调函数的上下文（提供参数或保存结果），文件操作相关函数的上下文是uv_fs_t结构。
+1.uv_fs相关函数无法传回调函数需要的上下文信息(如read的buffer),只能通过全局变量来保存数据(官方例子都是用的全局变量)。uv_fs相关函数都可以提供一个回调函数，如果回调函数不为空，当前调用自动变成一个异步调用，在操作完成时调用提供的回调函数。一般来说，回调函数都需要一个变量来作为它的上下文（提供参数或保存结果），文件操作相关函数的上下文是uv_fs_t结构，但里面无法保存调用者提供的额外信息。
+
 ```
 uv_fs_t open_req;
 uv_fs_t read_req;
@@ -42,9 +43,9 @@ void on_open(uv_fs_t *req) {
 uv_fs_open(uv_default_loop(), &open_req, argv[1], O_RDONLY, 0, on_open);
 
 ```
-但是uv_fs_t里并没有提供保存用户数据的地方！我开始以为data成员是保存用户数据的地方，通过data把buffer传过去，但是data总是被清空了，看里面的代码才知道data是fs内部的使用的。所以上面官方的例子都是通过全局变量传去的！
+我开始以为data成员是保存用户数据的地方，通过data把buffer传过去，但是data总是被清空了，看里面的代码才知道data是fs内部的使用的。上面官方例子都是通过全局变量传过去的，真是太变态了！
 
-2.其它线程不能增加uv_idle到主循环。最近让cantk-runtime-v8里支持Touch/Key事件遇到这个问题：Touch/Key事件是UI线程里的，而V8是在GLSurfaceView的Render线程里的，直接通过JNI调用V8里的JS会导致程序崩溃，所以我想通过uv_idle来串行化，但结果是程序仍然崩溃。记得glib loop里idle是允许多线程访问的，我在设计FTK的主循环时也通过一个pipe来串行化多线程访问主循环的，呵呵，我以为所有的loop都应该支持多线程，一看代码才知道，它并没有加锁也没有用pipe来串行化。
+2.其它线程不能访问缺省主循环。最近让cantk-runtime-v8里支持Touch/Key事件遇到这个问题：Touch/Key事件是UI线程里的，而V8是在GLSurfaceView的Render线程里的，直接通过JNI调用V8里的JS会导致程序崩溃，所以我想通过uv_idle来串行化，但结果是程序仍然崩溃。记得glib loop里idle是允许多线程访问的，我在设计FTK的主循环时也通过一个pipe来串行化多线程访问主循环的，呵呵，我以为所有的loop都应该支持多线程，一看代码才知道，它并没有加锁也没有用pipe来串行化：
 
 ```                                                                   \
   int uv_##name##_start(uv_##name##_t* handle, uv_##name##_cb cb) {           \
@@ -57,7 +58,7 @@ uv_fs_open(uv_default_loop(), &open_req, argv[1], O_RDONLY, 0, on_open);
   }    
 ```
 
-3.uv_async多次send可能只有一次执行。用uv_idle不行，我决定用uv_async。这次倒是不崩溃了，事件好像也收到了，但游戏里的反应却是有些怪异，仔细分析LOG信息，发现touchmove和touchend收到了，但是没有收到touchstart。明明uv_async_send都执行了，为什么主循环却没有处理这个事件呢？继续看代码：
+3.uv_async无法传递数据。用uv_idle不行，我决定用uv_async。这次倒是不崩溃了，事件好像也收到了，但游戏里的反应却有些怪异，仔细分析LOG信息，发现touchmove和touchend收到了，但是没有收到touchstart。明明uv_async_send都执行了，为什么主循环却没有处理这个事件呢？继续看代码：
 ```
 void uv__async_send(struct uv__async* wa) {
   const void* buf;
@@ -139,7 +140,7 @@ static void uv__async_io(uv_loop_t* loop, uv__io_t* w, unsigned int events) {
 }
 
 ```
-全部数据读取完了，只是在最后调了一次回调。更郁闷的是我对async的理解是错的:uv_async_t里的data成员并不能用来传递数据，这是在两个线程中无保护情况下共享的。下面的代码是官方提供的示例，这种方法在低速通信时没问题，速度一快后面的数据自动覆盖前面的数据，所以touchstart被touchmove覆盖而丢失。
+全部数据读取完了，只是在最后调了一次回调。更郁闷的是我对async的理解是错的:uv_async_t里的data成员并不能用来传递数据，它是在两个线程中无保护的情况下共享的。下面的代码是官方提供的示例，这种方法在低速通信时没问题，速度一快后面的数据自动覆盖前面的数据，所以touchstart被touchmove覆盖而丢失。
 
 ```
 void fake_download(uv_work_t *req) {
@@ -158,5 +159,4 @@ void fake_download(uv_work_t *req) {
 }
 ```
 
-libuv以上这些问题在node.js恰恰不是问题，但独立使用libuv时一定要小心为妙。
-
+libuv以上这些问题在node.js恰恰不是问题，但独立使用libuv时一定要小心了。
