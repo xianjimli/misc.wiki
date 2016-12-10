@@ -1,0 +1,7 @@
+前段时间写了一个PPT，介绍了文档视图结构、MVC模式、MVP模式和MVVM。在写之前，我觉得对这些东西已经理解，毕竟这些年经常在用它们，可是真正想把它们讲出来时，发现很多东西并没有真正理解，又去查了不少资料，在这个过程中收获很多。
+
+这几年都在埋头写程序，主要是写基于HTML5写GUI库和游戏引擎，我一直觉得软件开发思想并不会有什么大的变化，面向对象设计和设计模式，还能玩出什么花样来呢？我对写程序一直是很自信的，这种自信是非常可怕的，它有时会蒙蔽我们的双眼，让我们对新技术视而不见。
+
+2016年6月份开始关注WEB前端开发，看到前端开发的技术日新月异，而我还停留在用jquery写了几个对话框的阶段，看到AngularJS、React、flux和redux这些东西时，当时惊出一身冷汗。后来花了几个月时间去学习这些东西，包括Reactive Programming和Functional Reactive Programming，又用Typescript写了上万行代码，用Golang和Rust写了几个小程序
+
+后来又看了Redux和Reactive Programming和Functional Reactive Programming,
